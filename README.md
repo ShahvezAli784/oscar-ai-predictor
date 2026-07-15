@@ -1,103 +1,100 @@
 # 🏆 Oscar AI Predictor — Production ML Classification System
 
-A production-ready Machine Learning system that predicts the probability of a movie winning an **Academy Award (Oscar)** using IMDb metadata combined with historical Oscar award records.
+A production-oriented Machine Learning system that predicts the probability of a movie winning an **Academy Award (Oscar)** using IMDb metadata combined with historical Oscar award records.
 
-The project demonstrates a complete end-to-end ML workflow:
+This project demonstrates an end-to-end ML engineering workflow covering:
 
-- Data ingestion and dataset integration
+- Data ingestion and integration
 - Feature engineering
-- Model training and evaluation
+- Model training
+- Model evaluation
 - Experiment tracking with MLflow
 - Model serialization
-- FastAPI inference service
+- FastAPI inference deployment
 - Docker containerization
-- Streamlit interactive interface
+- Streamlit interactive application
 
-Unlike a traditional notebook-based ML project, this system follows a production-oriented architecture where training, inference, and deployment are separated into independent components.
+The system follows a modular architecture where data processing, training, and inference pipelines are separated to maintain reproducibility and scalability.
 
 ---
 
-# 🚀 Project Overview
+# 🎯 Project Objective
 
-The goal of this project is to build a machine learning classifier capable of estimating whether a movie has a high probability of winning an Oscar.
+The objective is to build a machine learning classification system that estimates whether a movie is likely to win an Oscar based on historical patterns.
 
-The system combines:
-
-- IMDb movie metadata
-- Historical Academy Award records
-
-The final model learns patterns from:
+The model analyzes movie characteristics such as:
 
 - IMDb rating
-- Movie budget
 - Runtime
 - Release year
+- Budget
+- Revenue
+- ROI
+- Review statistics
 - Genre
+- Language
 - Country
+- Content rating
 
-and produces:
+The output provides:
 
-- Binary prediction
-- Oscar winning probability score
+- Oscar winner classification
+- Probability score for winning
 
 ---
 
 # 🏗️ System Architecture
 
 ```
-                 Raw Data Sources
+                IMDb Metadata
+                     +
+           Academy Award Dataset
 
-        IMDb Movie Metadata
-                +
-        Academy Award Records
+                     │
 
-                    │
+                     ▼
 
-                    ▼
+              Data Ingestion
 
-          Data Ingestion Pipeline
+                     │
 
-                    │
-
-                    ▼
+                     ▼
 
           Data Transformation
 
         ├── Data Cleaning
+        ├── Missing Value Handling
         ├── Feature Engineering
-        ├── Budget Transformation
-        ├── Genre Encoding
-        └── Country Encoding
+        ├── Numerical Transformation
+        └── Categorical Encoding
 
-                    │
+                     │
 
-                    ▼
+                     ▼
 
-          Model Training Pipeline
+             Model Training
 
         ├── Random Forest Classifier
-        ├── Evaluation
+        ├── Model Evaluation
         └── MLflow Tracking
 
-                    │
+                     │
 
-                    ▼
+                     ▼
 
              Saved Model Artifact
 
-                    │
+                     │
 
-                    ▼
+                     ▼
 
           Prediction Pipeline
 
-                    │
+              │              │
 
-        ┌───────────┴───────────┐
+              ▼              ▼
 
-        ▼                       ▼
-
-   FastAPI API            Streamlit UI
+          FastAPI API    Streamlit UI
 ```
 
 ---
@@ -135,12 +132,12 @@ oscar-ai-predictor/
 │   └── config.yaml
 │
 ├── data/
-│   └── source datasets
+│   └── raw datasets
 │
 ├── artifacts/
 │   ├── transformed_data
 │   ├── trained_model
-│   ├── feature_columns
+│   ├── feature_list
 │   └── mlruns
 │
 ├── notebook/
@@ -164,63 +161,224 @@ oscar-ai-predictor/
 The pipeline combines:
 
 - IMDb movie metadata
-- Academy Award historical records
+- Historical Academy Award records
 
-The datasets are merged using:
+The datasets are merged using movie identifiers such as:
 
 - Movie title
 - Release year
 
+The merged dataset becomes the foundation for training.
 
 ---
 
-## 2. Feature Engineering
+# 🧠 Feature Engineering
 
-The transformation pipeline creates model-ready features.
+The transformation pipeline converts raw movie information into a model-ready feature matrix.
 
-Implemented transformations:
+## Selected Numerical Features
 
-### Numerical Features
+The model uses:
 
-- IMDb score
-- Budget
-- Runtime
-- Release year
+| Feature | Description |
+|-|-|
+| imdb_score | IMDb rating |
+| duration | Movie runtime |
+| title_year | Release year |
+| budget | Production budget |
+| gross | Revenue generated |
+| roi | Return on investment |
+| log_gross | Log transformed revenue |
+| log_votes | Log transformed vote count |
+| critic_user_ratio | Critic to user review ratio |
+| num_critic_for_reviews | Number of critic reviews |
+| num_user_for_reviews | Number of user reviews |
+| budget_level | Budget category |
+| log_budget | Log transformed budget |
 
-### Engineered Features
-
-- Log transformed budget:
-
-```
-log_budget = log(budget)
-```
-
-### Categorical Encoding
-
-- Genre one-hot encoding
-- Country encoding
-- Unknown categories grouped into `Other`
-
-The pipeline saves the final feature order to ensure training and inference consistency.
 
 ---
 
-## 3. Model Training
+## Categorical Feature Engineering
 
-The system trains:
+Categorical variables are converted using one-hot encoding.
+
+### Genre Encoding
+
+The first genre is extracted from the original genre list:
+
+```
+main_genre
+```
+
+Example:
+
+```
+Drama|Romance|History
+
+↓
+
+Drama
+```
+
+Generated features:
+
+```
+genre_Drama
+genre_Action
+genre_Comedy
+...
+```
+
+---
+
+## Language Encoding
+
+The top five most frequent languages are retained.
+
+Remaining languages are grouped:
+
+```
+Other
+```
+
+Generated features:
+
+```
+language_English
+language_French
+language_Other
+...
+```
+
+---
+
+## Country Encoding
+
+The most frequent countries are preserved using configurable top-N selection.
+
+Remaining countries:
+
+```
+Other
+```
+
+Generated features:
+
+```
+country_USA
+country_UK
+country_Other
+...
+```
+
+---
+
+## Content Rating Encoding
+
+Movie ratings are converted into numerical indicators.
+
+Examples:
+
+```
+rating_PG
+rating_PG-13
+rating_R
+```
+
+---
+
+# 🔄 Feature Transformation Flow
+
+```
+Raw Dataset
+
+     │
+
+     ▼
+
+Column Selection
+
+     │
+
+     ▼
+
+Missing Value Removal
+
+     │
+
+     ▼
+
+Numerical Engineering
+
+     ├── log_budget
+     ├── log_gross
+     └── log_votes
+
+     │
+
+     ▼
+
+Categorical Encoding
+
+     ├── Genre Encoding
+     ├── Language Encoding
+     ├── Country Encoding
+     └── Rating Encoding
+
+     │
+
+     ▼
+
+Final Feature Matrix
+
+     │
+
+     ▼
+
+Random Forest Classifier
+```
+
+---
+
+# 🎯 Target Variable
+
+The model predicts whether a movie won an Oscar.
+
+Target transformation:
+
+```
+False → 0
+
+True → 1
+```
+
+The final dataset contains:
+
+```
+X → Engineered Features
+
+y → Oscar Winner Label
+```
+
+---
+
+# 🤖 Model Training
+
+The system uses:
 
 ```
 Random Forest Classifier
 ```
 
-with:
+Training characteristics:
 
-- Class balancing
+- Class-balanced learning
+- Feature consistency between training and inference
+- Model serialization
 - MLflow experiment tracking
-- Model persistence
 
-
-The trained model is stored as:
+Saved model:
 
 ```
 model.pkl
@@ -228,28 +386,9 @@ model.pkl
 
 ---
 
-# 📊 Dataset Overview
+# 📊 Model Performance
 
-The dataset combines movie information with Oscar award history.
-
-## Input Features
-
-| Feature | Description |
-|-|-|
-| IMDb Score | Movie rating |
-| Budget | Production budget |
-| Duration | Runtime |
-| Title Year | Release year |
-| Genre | Movie category |
-| Country | Production country |
-
----
-
-# 📈 Model Performance
-
-The model is evaluated using classification metrics tracked through MLflow.
-
-## Evaluation Results
+The model is evaluated using classification metrics.
 
 | Metric | Score |
 |-|-:|
@@ -267,27 +406,27 @@ The model is evaluated using classification metrics tracked through MLflow.
 | Metric | Purpose |
 |-|-|
 | Accuracy | Overall prediction correctness |
-| Precision | Correct Oscar winner predictions |
-| Recall | Ability to detect Oscar winners |
+| Precision | Correctness of predicted Oscar winners |
+| Recall | Ability to identify actual Oscar winners |
 | F1 Score | Balance between precision and recall |
-| ROC-AUC | Ranking ability between classes |
-| PR-AUC | Performance under class imbalance |
+| ROC-AUC | Ranking capability between classes |
+| PR-AUC | Evaluation under class imbalance |
 
-Because Oscar winners represent a minority class, recall, F1-score, ROC-AUC, and PR-AUC provide more meaningful evaluation than accuracy alone.
+Because Oscar-winning movies represent a minority class, recall, F1-score, ROC-AUC, and PR-AUC provide better insight than accuracy alone.
 
 ---
 
 # 🔬 MLflow Experiment Tracking
 
-The project integrates MLflow to track machine learning experiments.
+The project integrates MLflow for experiment management.
 
 Tracked information:
 
 ## Parameters
 
-- Model type
+- Model configuration
 - Hyperparameters
-- Training configuration
+- Training settings
 - Feature configuration
 
 
@@ -307,27 +446,19 @@ roc_auc: 0.7255
 pr_auc: 0.4901
 ```
 
-
 ## Artifacts
 
-MLflow stores:
+Stored artifacts:
 
 - Trained model
+- Feature list
 - Metrics
-- Parameters
-- Feature configurations
+- MLflow experiment runs
 
-
-Run MLflow UI:
+Run:
 
 ```bash
 mlflow ui --backend-store-uri artifacts/mlruns
-```
-
-Open:
-
-```
-http://localhost:5000
 ```
 
 ---
@@ -362,7 +493,6 @@ Linux/macOS:
 source .venv/bin/activate
 ```
 
-
 Install dependencies:
 
 ```bash
@@ -379,15 +509,14 @@ Run:
 python main.py
 ```
 
-The pipeline will:
+The pipeline performs:
 
-- Load datasets
-- Perform preprocessing
-- Generate features
-- Train model
-- Evaluate performance
-- Save artifacts
-- Track experiment with MLflow
+- Dataset ingestion
+- Feature transformation
+- Model training
+- Evaluation
+- MLflow logging
+- Artifact generation
 
 ---
 
@@ -399,24 +528,21 @@ Start API:
 uvicorn api:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-
 Documentation:
 
 ```
 http://localhost:8000/docs
 ```
 
-
 ---
 
 # 🔮 Prediction API
 
-## Endpoint
+Endpoint:
 
 ```
 POST /predict
 ```
-
 
 Example request:
 
@@ -430,7 +556,6 @@ Example request:
     "country": "USA"
 }
 ```
-
 
 Response:
 
@@ -454,34 +579,32 @@ streamlit run app_streamlit.py
 
 Features:
 
-- Interactive prediction interface
-- User-friendly inputs
-- Real-time probability estimation
-- Uses production-trained model
+- Interactive movie input
+- Real-time prediction
+- Probability visualization
+- Uses trained production model
 
 ---
 
 # 🐳 Docker Deployment
 
-Build image:
+Build:
 
 ```bash
 docker build -t oscar-predictor .
 ```
 
-
-Run container:
+Run:
 
 ```bash
 docker run -p 8000:8000 oscar-predictor
 ```
 
+Provides:
 
-The container provides:
-
-- Model inference API
-- Production environment
-- Reproducible deployment
+- Reproducible environment
+- Packaged ML model
+- Production inference API
 
 ---
 
@@ -492,20 +615,26 @@ The container provides:
 - Python
 
 
-## Machine Learning
+## Data Science
 
 - Pandas
 - NumPy
+- Jupyter Notebook
+
+
+## Machine Learning
+
 - Scikit-learn
 - Random Forest Classifier
 - Feature Engineering
+- Classification
 - Model Evaluation
 
 
 ## MLOps
 
 - MLflow
-- Model Tracking
+- Experiment Tracking
 - Model Serialization
 - Configuration Management
 - Logging
@@ -529,7 +658,6 @@ The container provides:
 
 - Git
 - GitHub
-- Jupyter Notebook
 
 ---
 
@@ -537,25 +665,26 @@ The container provides:
 
 ✅ Modular ML architecture  
 ✅ Separation of training and inference  
-✅ Configuration-driven pipelines  
+✅ Configuration-driven pipeline  
 ✅ Centralized logging  
 ✅ Custom exception handling  
 ✅ Experiment tracking  
-✅ Reproducible workflows  
-✅ API-based model serving  
+✅ Feature consistency management  
+✅ API-based inference  
 ✅ Containerized deployment  
+✅ Reproducible ML workflow  
 
 ---
 
 # 📌 Future Improvements
 
 - Hyperparameter optimization
-- Model registry with MLflow
-- CI/CD pipeline
+- MLflow model registry
+- CI/CD automation
 - Cloud deployment
 - Model monitoring
+- Explainable AI with SHAP
 - Automated retraining pipeline
-- Explainable AI using SHAP
 
 ---
 
