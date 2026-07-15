@@ -1,0 +1,20 @@
+data_ingestion:
+  movie_metadata_path: data/movie_metadata.csv
+  oscar_award_path: data/the_oscar_award.csv
+  merged_data_path: artifacts/data_ingestion/merged_data.csv
+
+data_transformation:
+  transformed_data_path: artifacts/data_transformation/transformed_data.csv
+  feature_list_path: artifacts/data_transformation/features.pkl
+  top_n_countries: 5
+
+model_trainer:
+  model_path: artifacts/model_trainer/model.pkl
+  metrics_path: artifacts/model_trainer/metrics.json
+  test_size: 0.2
+  random_state: 42
+  n_estimators: 200
+
+mlflow:
+  tracking_uri: artifacts/mlruns
+  experiment_name: oscar-winner-prediction
